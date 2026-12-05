@@ -10,11 +10,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Select latest Xcode
+      - name: Select earlier Xcode 26
         run: |
           ls -d /Applications/Xcode*.app
-          LATEST_XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
-          sudo xcode-select -s "$LATEST_XCODE"
+          TARGET_XCODE=$(ls -d /Applications/Xcode_26*.app | sort -V | head -n 1)
+          sudo xcode-select -s "$TARGET_XCODE"
           xcodebuild -version
           swift --version
 
