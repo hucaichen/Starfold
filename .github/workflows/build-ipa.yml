@@ -5,13 +5,18 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode.app
+      - name: Select latest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          LATEST_XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
+          sudo xcode-select -s "$LATEST_XCODE"
+          xcodebuild -version
+          swift --version
 
       - name: Build unsigned archive
         run: |
@@ -19,7 +24,10 @@ jobs:
             -project Starfold.xcodeproj \
             -scheme StarfoldiOS \
             -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
             -archivePath build/Starfold.xcarchive \
+            DEVELOPMENT_TEAM="" \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO
@@ -27,7 +35,8 @@ jobs:
       - name: Package IPA
         run: |
           mkdir -p build/Payload
-          cp -r build/Starfold.xcarchive/Products/Applications/*.app build/Payload/
+          APP_PATH=$(find build/Starfold.xcarchive/Products/Applications -name "*.app" -maxdepth 1 | head -n 1)
+          cp -r "$APP_PATH" build/Payload/
           cd build && zip -r Starfold-iOS.ipa Payload
 
       - name: Upload IPA Artifact
