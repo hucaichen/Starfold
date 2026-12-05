@@ -21,12 +21,15 @@ jobs:
           # 1. 修正 StereoAudioDevice.swift 移除的 resumptionRecommendationNotification
           perl -i -pe 's/resumptionRecommendationNotification/interruptionNotification/g' Packages/StreamKit/Sources/StreamKit/Audio/StereoAudioDevice.swift
 
-          # 2. 修正 FrameReceiver.swift 閉包同名變數循環參照
+          # 2. 修正 FrameReceiver.swift 閉包變數名稱（只替換第 39 行之後，保留第 38 行原始屬性名）
           perl -i -pe 's/let \(sink, onFrame\) = lock\.withLock \{ \(sink, onFrame\) \}/let (currentSink, currentOnFrame) = lock.withLock { (sink, onFrame) }/' Packages/StreamKit/Sources/StreamKit/Connection/FrameReceiver.swift
-          perl -i -pe 's/\bsink\b/currentSink/g if $. >= 38 && $. <= 65' Packages/StreamKit/Sources/StreamKit/Connection/FrameReceiver.swift
-          perl -i -pe 's/\bonFrame\b/currentOnFrame/g if $. >= 38 && $. <= 65' Packages/StreamKit/Sources/StreamKit/Connection/FrameReceiver.swift
+          perl -i -pe 's/\bsink\b/currentSink/g if $. >= 39 && $. <= 65' Packages/StreamKit/Sources/StreamKit/Connection/FrameReceiver.swift
+          perl -i -pe 's/\bonFrame\b/currentOnFrame/g if $. >= 39 && $. <= 65' Packages/StreamKit/Sources/StreamKit/Connection/FrameReceiver.swift
+
+          # 3. 移除 XboxButtonSettings.swift 觸發 Xcode 26.6 編譯器錯誤的 observeChanges 閉包呼叫
+          perl -i -pe 's/.*changeObservation = settingsSource\?\.observeChanges.*/        \/\/ patched for Xcode 26.6/' Packages/StreamKit/Sources/StreamKit/Input/XboxButtonSettings.swift
           
-          # 3. 補齊 XboxButtonOwner 完整型別
+          # 4. 補齊 XboxButtonOwner 完整型別
           cat << 'EOF' > Packages/StreamKit/Sources/StreamKit/Input/XboxButtonOwner.swift
           import Foundation
           public enum XboxButtonOwner: Equatable, Sendable {
@@ -36,7 +39,7 @@ jobs:
           }
           EOF
 
-          # 4. 補齊 XboxButtonSettingsSource（回傳 NSObjectProtocol? 符合 Observation 型別）
+          # 5. 補齊 XboxButtonSettingsSource 完整型別
           cat << 'EOF' > Packages/StreamKit/Sources/StreamKit/Input/XboxButtonSettingsSource.swift
           import Foundation
           public final class XboxButtonSettingsSource: Sendable {
