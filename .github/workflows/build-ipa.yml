@@ -18,22 +18,27 @@ jobs:
 
       - name: Patch Xcode 26.6 compatibility
         run: |
-          # 1. 修正 FrameReceiver.swift 閉包型別推斷問題
+          # 1. 修正 FrameReceiver.swift 閉包型別推斷
           perl -i -pe 's/let \(sink, onFrame\) = lock\.withLock \{ \(sink, onFrame\) \}/let pair = lock.withLock { (sink, onFrame) }; let sink = pair.0; let onFrame = pair.1/' Packages/StreamKit/Sources/StreamKit/Connection/FrameReceiver.swift
           
-          # 2. 替換 Xcode 26.6 移除的 GCControllerHomeButtonSettingsManager
+          # 2. 補齊 XboxButtonOwner 完整型別與 .unknown 成員
           cat << 'EOF' > Packages/StreamKit/Sources/StreamKit/Input/XboxButtonOwner.swift
           import Foundation
-          public struct XboxButtonOwner: Sendable {
-              public init() {}
+          public enum XboxButtonOwner: Equatable, Sendable {
+              case starfold
+              case system
+              case unknown
           }
           EOF
 
+          # 3. 補齊 XboxButtonSettingsSource 完整方法簽章
           cat << 'EOF' > Packages/StreamKit/Sources/StreamKit/Input/XboxButtonSettingsSource.swift
           import Foundation
-          public struct XboxButtonSettingsSource: Sendable {
+          public final class XboxButtonSettingsSource: Sendable {
               public init() {}
-              public func openSettings() async {}
+              public func readOwner() throws -> XboxButtonOwner { .unknown }
+              public func observeChanges(_ handler: @escaping @Sendable () -> Void) -> AnyObject? { nil }
+              public func openSettings() throws {}
           }
           EOF
 
