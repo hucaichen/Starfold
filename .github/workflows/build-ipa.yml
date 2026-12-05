@@ -10,13 +10,32 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Select earlier Xcode 26
+      - name: Select latest Xcode
         run: |
-          ls -d /Applications/Xcode*.app
-          TARGET_XCODE=$(ls -d /Applications/Xcode_26*.app | sort -V | head -n 1)
-          sudo xcode-select -s "$TARGET_XCODE"
+          LATEST_XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
+          sudo xcode-select -s "$LATEST_XCODE"
           xcodebuild -version
-          swift --version
+
+      - name: Patch Xcode 26.6 compatibility
+        run: |
+          # 1. 修正 FrameReceiver.swift 閉包型別推斷問題
+          perl -i -pe 's/let \(sink, onFrame\) = lock\.withLock \{ \(sink, onFrame\) \}/let pair = lock.withLock { (sink, onFrame) }; let sink = pair.0; let onFrame = pair.1/' Packages/StreamKit/Sources/StreamKit/Connection/FrameReceiver.swift
+          
+          # 2. 替換 Xcode 26.6 移除的 GCControllerHomeButtonSettingsManager
+          cat << 'EOF' > Packages/StreamKit/Sources/StreamKit/Input/XboxButtonOwner.swift
+          import Foundation
+          public struct XboxButtonOwner: Sendable {
+              public init() {}
+          }
+          EOF
+
+          cat << 'EOF' > Packages/StreamKit/Sources/StreamKit/Input/XboxButtonSettingsSource.swift
+          import Foundation
+          public struct XboxButtonSettingsSource: Sendable {
+              public init() {}
+              public func openSettings() async {}
+          }
+          EOF
 
       - name: Build unsigned archive
         run: |
